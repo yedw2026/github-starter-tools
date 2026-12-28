@@ -1,0 +1,12 @@
+*.db
+*.db-wal
+*.db-shm
+*.json
+*.log
+__pycache__/
+*.pyc
+.env
+GITHUB_TOKEN
+数据/
+配置.json
+状态.json

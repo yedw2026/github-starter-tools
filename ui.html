@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GitHub 软件管家</title>
+<style>
+:root{--blue:#0969da;--green:#1a7f37;--red:#cf222e;--ink:#1f2328;--muted:#57606a;
+--border:#d0d7de;--bg:#f2f4f7;--card:#fff;--light:#f6f8fa;--purple:#8250df}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Microsoft YaHei UI","Microsoft YaHei","Segoe UI",sans-serif;
+font-size:15px;color:var(--ink);background:var(--bg);line-height:1.6}
+button,input,select{font-family:inherit;font-size:14px}
+
+/* 顶栏 */
+header{background:#fff;border-bottom:1px solid var(--border);padding:12px 24px;
+display:flex;align-items:center;gap:14px;position:sticky;top:0;z-index:20}
+.logo{width:38px;height:38px;border-radius:9px;background:var(--ink);color:#fff;
+display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;letter-spacing:.5px}
+.title{font-size:19px;font-weight:700}
+.subtitle{font-size:12px;color:var(--muted)}
+.hdr-right{margin-left:auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+.pill{font-size:13px;padding:3px 11px;border-radius:999px;background:var(--light);
+border:1px solid var(--border);color:var(--muted);white-space:nowrap}
+.pill.ok{background:#dafbe1;border-color:#aceebb;color:var(--green)}
+.pill.warn{background:#fff8c5;border-color:#eac54f;color:#7d4e00}
+
+/* 标签页 */
+nav.tabs{background:#fff;border-bottom:1px solid var(--border);padding:0 24px;
+display:flex;gap:2px;position:sticky;top:63px;z-index:19;overflow-x:auto}
+.tab{border:0;background:none;padding:12px 16px;font-size:15px;color:var(--muted);
+cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap}
+.tab:hover{color:var(--ink)}
+.tab.on{color:var(--blue);font-weight:700;border-bottom-color:var(--blue)}
+
+main{max-width:1080px;margin:0 auto;padding:22px 24px 70px}
+section{display:none}
+section.on{display:block}
+
+/* 卡片与控件 */
+.card{background:var(--card);border:1px solid var(--border);border-radius:10px;
+padding:18px 20px;margin-bottom:14px}
+.card h3{margin:0 0 10px;font-size:16px}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.spacer{flex:1}
+.muted{color:var(--muted);font-size:13px}
+.btn{padding:7px 15px;border-radius:7px;border:1px solid var(--border);
+background:#fff;cursor:pointer;color:var(--ink)}
+.btn:hover{background:var(--light)}
+.btn.primary{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
+.btn.primary:hover{background:#0757b8}
+.btn.green{background:var(--green);border-color:var(--green);color:#fff;font-weight:600}
+.btn.danger{color:var(--red);border-color:#e0a0a6}
+.btn.danger:hover{background:#ffebe9}
+.btn.small{padding:4px 10px;font-size:13px}
+.btn:disabled{opacity:.55;cursor:default}
+input[type=text],input[type=password],input[type=number],input[type=time],select{
+padding:7px 10px;border:1px solid var(--border);border-radius:7px;background:#fff;color:var(--ink)}
+input[type=text]:focus,input[type=number]:focus,input[type=time]:focus,select:focus{outline:2px solid #54aeff66;border-color:var(--blue)}
+label.check{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.hidden{display:none !important}
+
+/* 搜索 */
+.searchbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.searchbar input[type=text]{flex:1;min-width:220px;font-size:16px;padding:10px 13px}
+.repo{padding:13px 4px;border-bottom:1px solid var(--border)}
+.repo:last-child{border-bottom:0}
+.repo-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.repo-name{font-size:16px;font-weight:700;color:var(--blue);text-decoration:none}
+.repo-name:hover{text-decoration:underline}
+.stars{color:#7d4e00;background:#fff8c5;border:1px solid #eac54f;border-radius:999px;
+padding:1px 9px;font-size:13px;font-weight:600}
+.tag{font-size:12px;padding:1px 8px;border-radius:999px;background:#ddf4ff;color:#0550ae}
+.tag.gray{background:var(--light);color:var(--muted);border:1px solid var(--border)}
+.tag.purple{background:#fbefff;color:var(--purple)}
+.repo-desc{margin:5px 0 4px;color:#32383f;font-size:14.5px;display:-webkit-box;
+-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.repo-foot{display:flex;align-items:center;gap:10px;font-size:13px}
+.link-btn{border:0;background:none;color:var(--blue);cursor:pointer;padding:2px 4px;font-size:13px}
+.link-btn:hover{text-decoration:underline}
+.empty{padding:34px 10px;text-align:center;color:var(--muted)}
+.empty.small{padding:14px;font-size:13px;text-align:left}
+
+/* 抓取 */
+.cats{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:8px;margin-top:6px}
+.cat-item{display:flex;align-items:center;gap:8px;padding:9px 12px;border:1px solid var(--border);
+border-radius:8px;cursor:pointer;background:#fff}
+.cat-item:hover{background:var(--light)}
+.cat-item em{margin-left:auto;font-style:normal;font-size:12px;color:var(--muted)}
+.cat-item input{width:16px;height:16px}
+.field{display:inline-flex;align-items:center;gap:6px;margin:4px 14px 4px 0}
+.field input[type=number]{width:88px}
+.progress{height:12px;border-radius:999px;background:#eaeef2;overflow:hidden;margin:10px 0 6px}
+.progress > div{height:100%;background:var(--blue);border-radius:999px;transition:width .4s}
+pre.logbox{background:#0d1117;color:#c9d1d9;padding:12px 14px;border-radius:8px;
+font-family:Consolas,"Courier New",monospace;font-size:12.5px;line-height:1.55;
+max-height:300px;overflow:auto;white-space:pre-wrap;word-break:break-all;margin:8px 0 0}
+
+/* 本地文档 */
+.root-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border)}
+.root-row:last-child{border-bottom:0}
+.root-path{flex:1;font-family:Consolas,monospace;font-size:13px;word-break:break-all}
+.doc-item{padding:10px 2px;border-bottom:1px solid var(--border);font-size:14px}
+.doc-item:last-child{border-bottom:0}
+.doc-path{font-family:Consolas,monospace;font-size:13px;color:var(--blue);word-break:break-all}
+.doc-snip{font-size:13px;color:var(--muted);white-space:pre-wrap;margin-top:2px}
+
+/* 分面统计条 */
+.facet{margin:10px 0 4px}
+.facet-title{font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:6px}
+.facet-row{display:flex;flex-wrap:wrap;gap:6px}
+.facet-chip{border:1px solid var(--border);background:#fff;border-radius:14px;
+padding:3px 10px;font-size:12.5px;color:var(--ink);cursor:pointer;line-height:1.5}
+.facet-chip:hover{border-color:var(--blue);color:var(--blue)}
+.facet-chip.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.facet-chip b{font-weight:700;margin-left:4px;opacity:.8}
+.fmt-list{font-size:12.5px;color:var(--muted);line-height:1.9;margin-top:6px}
+.fmt-list code{background:var(--light);border:1px solid var(--border);border-radius:4px;
+padding:1px 5px;font-family:Consolas,monospace;font-size:12px}
+
+/* 设置 */
+.set-row{display:flex;align-items:center;gap:10px;margin:9px 0;flex-wrap:wrap}
+.set-row .lab{width:150px;font-weight:600}
+.set-row input[type=text]{width:330px}
+.set-row input[type=time]{width:110px}
+.note{background:var(--light);border-left:4px solid var(--blue);padding:9px 13px;
+border-radius:0 6px 6px 0;font-size:13.5px;color:var(--muted);margin:10px 0}
+.note.warn{background:#fff8c5;border-left-color:#d4a72c;color:#6b5200}
+.paths-list{font-size:13px;color:var(--muted);line-height:2}
+.paths-list code{background:var(--light);border:1px solid var(--border);border-radius:5px;
+padding:2px 7px;color:var(--ink);font-family:Consolas,monospace;word-break:break-all}
+
+/* 模态目录选择 */
+.modal{position:fixed;inset:0;background:rgba(31,35,40,.45);display:flex;
+align-items:center;justify-content:center;z-index:50}
+.modal-card{background:#fff;width:560px;max-width:92vw;max-height:78vh;border-radius:12px;
+display:flex;flex-direction:column;overflow:hidden;box-shadow:0 16px 40px rgba(0,0,0,.25)}
+.modal-head{display:flex;align-items:center;padding:12px 16px;border-bottom:1px solid var(--border);font-weight:700}
+.modal-head button{margin-left:auto;border:0;background:none;font-size:20px;cursor:pointer;color:var(--muted)}
+.modal-body{padding:12px 16px;overflow:auto;flex:1}
+.modal-foot{padding:10px 16px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:8px}
+.pick-path{font-family:Consolas,monospace;font-size:13px;color:var(--muted);word-break:break-all}
+.pick-list{margin-top:8px;border:1px solid var(--border);border-radius:8px;max-height:300px;overflow:auto}
+.pick-item{padding:8px 12px;cursor:pointer;border-bottom:1px solid #eaeef2;font-size:14px}
+.pick-item:last-child{border-bottom:0}
+.pick-item:hover{background:var(--light)}
+.pick-item.up{color:var(--muted)}
+
+/* 轻提示 */
+#toast{position:fixed;bottom:26px;left:50%;transform:translateX(-50%);z-index:99;
+display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none}
+.toast-msg{background:#1f2328;color:#fff;padding:9px 18px;border-radius:8px;font-size:14px;
+box-shadow:0 4px 16px rgba(0,0,0,.25);animation:fade .25s}
+.toast-msg.ok{background:var(--green)}
+.toast-msg.err{background:var(--red)}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">GH</div>
+  <div>
+    <div class="title">GitHub 软件管家</div>
+    <div class="subtitle">离线软件目录 · 本地索引 · 图形版 v1.0</div>
+  </div>
+  <div class="hdr-right">
+    <span class="pill" id="hdr-stats">加载中…</span>
+    <span class="pill" id="hdr-win">—</span>
+    <button class="btn small" onclick="quitApp()">退出</button>
+  </div>
+</header>
+
+<nav class="tabs">
+  <button class="tab on" data-tab="search">搜索</button>
+  <button class="tab" data-tab="fetch">抓取</button>
+  <button class="tab" data-tab="index">本地文档</button>
+  <button class="tab" data-tab="store">存放设置</button>
+  <button class="tab" data-tab="schedule">更新与时段</button>
+  <button class="tab" data-tab="logs">日志</button>
+</nav>
+
+<main>
+  <!-- 搜索 -->
+  <section id="tab-search" class="on">
+    <div class="card">
+      <div class="searchbar">
+        <input type="text" id="q" placeholder="搜软件：如 视频压缩 / 截图 / pdf / 笔记 / 密码">
+        <select id="f-cat" title="分类"><option value="">全部分类</option></select>
+        <select id="f-lang" title="语言"><option value="">全部语言</option></select>
+        <select id="f-sort" title="排序">
+          <option value="stars">按星标</option>
+          <option value="relevance">按相关度</option>
+          <option value="updated">最近更新</option>
+          <option value="name">按名称</option>
+        </select>
+        <button class="btn primary" onclick="doSearch()">搜索</button>
+        <button class="btn" onclick="exportCsv()">导出 CSV</button>
+      </div>
+      <div class="muted" id="search-count"></div>
+      <div id="search-facets"></div>
+    </div>
+    <div class="card" id="results-card">
+      <div id="results"></div>
+    </div>
+  </section>
+
+  <!-- 抓取 -->
+  <section id="tab-fetch">
+    <div class="card">
+      <h3>1. 选择分类</h3>
+      <div class="row">
+        <button class="btn small" onclick="setAllCats(true)">全选</button>
+        <button class="btn small" onclick="setAllCats(false)">全不选</button>
+        <span class="muted">勾选后自动保存；勾得越少越省时间、省 API 配额</span>
+      </div>
+      <div class="cats" id="cats-box"></div>
+    </div>
+
+    <div class="card">
+      <h3>2. 抓取参数</h3>
+      <div class="row">
+        <label class="field">抓取上限 <input type="number" id="f-limit" min="50" step="50"> 个</label>
+        <label class="field">分类星标门槛 ★ <input type="number" id="f-star" min="0" step="100"></label>
+        <label class="field">语言补齐门槛 ★ <input type="number" id="f-langstar" min="0" step="500"></label>
+        <label class="check"><input type="checkbox" id="f-langround"> 语言维度补齐（10 种语言）</label>
+      </div>
+      <div class="note">星标门槛越高越热门、结果越少。首次抓取约需 5~10 分钟（GitHub 搜索接口每分钟限 10 次，程序自动限速）。</div>
+      <div class="row">
+        <button class="btn primary" id="btn-start-fetch" onclick="startFetch()">开始抓取</button>
+        <button class="btn danger" onclick="stopFetch()">停止</button>
+        <span class="muted" id="fetch-est"></span>
+      </div>
+    </div>
+
+    <div class="card hidden" id="job-panel">
+      <h3 id="job-title">进度</h3>
+      <div id="job-label" class="muted"></div>
+      <div class="progress"><div id="job-bar-fill" style="width:0%"></div></div>
+      <div class="muted" id="job-meta"></div>
+      <pre class="logbox" id="job-log"></pre>
+    </div>
+  </section>
+
+  <!-- 本地文档 -->
+  <section id="tab-index">
+    <div class="card">
+      <h3>索引范围（本机文件夹）</h3>
+      <div id="roots"></div>
+      <div class="row" style="margin-top:10px">
+        <input type="text" id="root-path" placeholder="文件夹路径，例如 D:\文档" style="flex:1;min-width:260px">
+        <button class="btn" onclick="pickRoot()">浏览…</button>
+        <select id="root-mode">
+          <option value="full">全文 full</option>
+          <option value="path">仅路径 path</option>
+          <option value="dir">仅目录册 dir</option>
+        </select>
+        <button class="btn primary" onclick="addRoot()">添加</button>
+      </div>
+      <div class="note">full 索引文件内容（适合文档/代码）；path 只记路径（文件极多时用）；dir 只记目录（超大素材库用）。全文模式支持从 PDF / Word / Excel / PPT / ODT 提取正文，零第三方依赖。</div>
+      <div class="fmt-list" id="fmt-list"></div>
+    </div>
+
+    <div class="card">
+      <h3>建立与更新索引</h3>
+      <div class="row">
+        <button class="btn primary" onclick="runIndex(false)">更新索引（增量）</button>
+        <button class="btn danger" onclick="runIndex(true)">清空并重建</button>
+        <button class="btn" onclick="loadIndexStatus()">刷新状态</button>
+      </div>
+      <div class="muted" id="idx-status" style="margin-top:8px">读取中…</div>
+      <div id="idx-facets"></div>
+    </div>
+
+    <div class="card">
+      <h3>本地文档搜索</h3>
+      <div class="searchbar">
+        <input type="text" id="dq" placeholder="搜本地文档内容，如：报销 流程">
+        <button class="btn primary" onclick="doDocsSearch()">搜索</button>
+      </div>
+      <div id="docs-results"></div>
+    </div>
+  </section>
+
+  <!-- 存放设置 -->
+  <section id="tab-store">
+    <div class="card">
+      <h3>数据存放目录</h3>
+      <div class="row">
+        <input type="text" id="cfg-datadir" style="flex:1;min-width:300px">
+        <button class="btn" onclick="pickDataDir()">浏览…</button>
+        <button class="btn primary" onclick="applyDataDir()">应用</button>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <label class="check"><input type="checkbox" id="chk-move" checked> 换目录时把已有数据一起搬过去</label>
+      </div>
+      <div class="note">所有抓取到的数据、索引库、日志都放在这个目录里；整个目录可以拷到 U 盘或别的电脑直接用。</div>
+    </div>
+    <div class="card">
+      <h3>本目录下的文件</h3>
+      <div class="paths-list" id="store-paths"></div>
+      <div class="row" style="margin-top:10px">
+        <button class="btn" onclick="openDataDir()">打开数据目录</button>
+        <span class="muted" id="store-size"></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 更新与时段 -->
+  <section id="tab-schedule">
+    <div class="card">
+      <h3>自动更新</h3>
+      <div class="set-row">
+        <label class="check"><input type="checkbox" id="s-auto"> 启用自动更新（每天一次）</label>
+      </div>
+      <div class="set-row">
+        <span class="lab">每天更新时刻</span>
+        <input type="time" id="s-time">
+        <span class="muted">到点后在“上网时段”内自动抓取一次，当天已跑过就不再跑</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>上网时段</h3>
+      <div class="set-row">
+        <span class="lab">允许联网时段</span>
+        <input type="time" id="s-ws"> 至 <input type="time" id="s-we">
+        <span class="muted">只在这段时间内联网，避开网络高峰</span>
+      </div>
+      <div class="note">结束早于开始表示跨夜（如 23:00 至 06:00）；两个时间相同表示全天可联网。<br>
+      联网时段之外：自动更新不跑；手动点“开始抓取”会先弹确认。</div>
+      <div class="set-row">
+        <label class="check"><input type="checkbox" id="s-idle-on"> 仅在电脑空闲时自动运行</label>
+        空闲满 <input type="number" id="s-idle-min" min="1" style="width:70px"> 分钟
+      </div>
+      <div class="set-row">
+        <label class="check"><input type="checkbox" id="s-online"> 联网前先检测网络，不通就跳过本次</label>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>网络（可选）</h3>
+      <div class="set-row">
+        <span class="lab">GitHub Token</span>
+        <input type="password" id="s-token" autocomplete="off">
+        <button class="btn small" onclick="clearToken()">清除已存 Token</button>
+      </div>
+      <div class="muted">不填也能用（每小时 60 次请求）；填了配额升到每小时 5000 次。只保存在本机“配置.json”。</div>
+      <div class="set-row">
+        <span class="lab">代理地址</span>
+        <input type="text" id="s-proxy" placeholder="例如 http://127.0.0.1:7890（没有就留空）">
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row">
+        <button class="btn primary" onclick="saveSchedule()">保存设置</button>
+        <span class="muted" id="s-status"></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 日志 -->
+  <section id="tab-logs">
+    <div class="card">
+      <div class="row">
+        <h3 style="margin:0">最新日志文件：</h3><span class="muted" id="log-file"></span>
+        <span class="spacer"></span>
+        <button class="btn" onclick="loadLogs()">刷新</button>
+      </div>
+      <pre class="logbox" id="log-pre" style="max-height:520px"></pre>
+    </div>
+  </section>
+</main>
+
+<!-- 目录选择模态 -->
+<div id="modal" class="modal hidden">
+  <div class="modal-card">
+    <div class="modal-head"><span id="pick-title">选择文件夹</span>
+      <button onclick="closePicker()">×</button></div>
+    <div class="modal-body">
+      <div class="pick-path" id="pick-path"></div>
+      <div class="pick-list" id="pick-list"></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" onclick="closePicker()">取消</button>
+      <button class="btn primary" onclick="confirmPick()">选择当前文件夹</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+/* ---------- 基础工具 ---------- */
+const $ = (s, el) => (el || document).querySelector(s);
+const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
+const enc = encodeURIComponent;
+let ST = null, PREV_RUNNING = false, POLL = null;
+
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c => (
+    {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function fmtStars(n) {
+  n = +n || 0;
+  if (n >= 1000) return (n / 1000).toFixed(1) + 'k';
+  return String(n);
+}
+function toast(msg, kind) {
+  const d = document.createElement('div');
+  d.className = 'toast-msg ' + (kind || '');
+  d.textContent = msg;
+  $('#toast').appendChild(d);
+  setTimeout(() => d.remove(), kind === 'err' ? 4200 : 2400);
+}
+async function api(path, opts) {
+  const r = await fetch(path, opts);
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r.json();
+}
+function post(path, body) {
+  return api(path, {method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify(body || {})});
+}
+function copyText(t) {
+  (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject())
+    .then(() => toast('已复制链接', 'ok'))
+    .catch(() => {
+      const ta = document.createElement('textarea');
+      ta.value = t; document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); toast('已复制链接', 'ok'); }
+      catch (e) { toast('复制失败', 'err'); }
+      ta.remove();
+    });
+}
+
+/* ---------- 标签切换 ---------- */
+function switchTab(name) {
+  $$('.tab').forEach(b => b.classList.toggle('on', b.dataset.tab === name));
+  $$('main section').forEach(s => s.classList.toggle('on', s.id === 'tab-' + name));
+  try { history.replaceState(null, '', '#' + name); } catch (e) {}
+  if (name === 'index') loadIndexStatus();
+  if (name === 'store') renderStore();
+  if (name === 'schedule') renderSchedule();
+  if (name === 'logs') loadLogs();
+  if (name === 'search') setTimeout(() => $('#q').focus(), 30);
+}
+$$('.tab').forEach(b => b.onclick = () => switchTab(b.dataset.tab));
+
+/* ---------- 状态刷新 ---------- */
+async function refreshState() {
+  ST = await api('/api/state');
+  renderHeader();
+  renderFilterOptions();
+  renderCategories();
+  fillFetchParams();
+  renderStore();
+  renderSchedule();
+}
+function renderHeader() {
+  const s = ST.stats;
+  $('#hdr-stats').textContent = s.count
+    ? ('共 ' + s.count + ' 个仓库 · ' + (s.updated_at || '').slice(0, 16) + ' 更新')
+    : '尚未抓取目录';
+  const w = $('#hdr-win');
+  if (ST.sched.auto) {
+    w.textContent = '自动更新：' + ST.sched.window + (ST.sched.in_window ? '（可联网）' : '（时段外）');
+    w.className = 'pill ' + (ST.sched.in_window ? 'ok' : 'warn');
+  } else {
+    w.textContent = '自动更新：关';
+    w.className = 'pill';
+  }
+}
+function renderFilterOptions() {
+  const cs = $('#f-cat');
+  const cur = cs.value;
+  cs.innerHTML = '<option value="">全部分类</option>' +
+    ST.categories_info.map(c => `<option value="${esc(c.name)}">${esc(c.name)}</option>`).join('');
+  cs.value = cur;
+  const ls = $('#f-lang'), curl = ls.value;
+  ls.innerHTML = '<option value="">全部语言</option>' +
+    (ST.languages || []).map(l => `<option value="${esc(l)}">${esc(l)}</option>`).join('');
+  ls.value = curl;
+}
+
+/* ---------- 搜索 ---------- */
+async function doSearch() {
+  const params = new URLSearchParams({
+    q: $('#q').value.trim(), cat: $('#f-cat').value,
+    lang: $('#f-lang').value, sort: $('#f-sort').value, limit: '200'});
+  $('#search-count').textContent = '搜索中…';
+  try {
+    const r = await api('/api/search?' + params.toString());
+    renderResults(r);
+  } catch (e) { toast('搜索失败：' + e.message, 'err'); }
+}
+function renderResults(r) {
+  if (!ST.stats.count) {
+    $('#search-count').textContent = '';
+    $('#results').innerHTML = '<div class="empty">还没有软件目录。请先到「抓取」页选好分类，点「开始抓取」。</div>';
+    return;
+  }
+  $('#search-count').textContent = '找到 ' + r.total + ' 条' +
+    (r.total > r.items.length ? '（显示前 ' + r.items.length + ' 条）' : '');
+  renderFacets(r);
+  if (!r.items.length) {
+    $('#results').innerHTML = '<div class="empty">没有命中。换个关键词，或把分类/语言筛选清空。</div>';
+    return;
+  }
+  $('#results').innerHTML = r.items.map(it => `
+    <div class="repo">
+      <div class="repo-head">
+        <a class="repo-name" href="${esc(it.url)}" target="_blank" rel="noopener">${esc(it.full_name)}</a>
+        <span class="stars">★ ${fmtStars(it.stars)}</span>
+        <span class="tag">${esc(it.category)}</span>
+        ${it.language ? `<span class="tag gray">${esc(it.language)}</span>` : ''}
+        <span class="tag gray">${esc(it.license)}</span>
+      </div>
+      <div class="repo-desc">${esc(it.description)}</div>
+      <div class="repo-foot">
+        <span class="muted">更新于 ${esc(it.pushed_at || '-')}</span>
+        <span class="spacer"></span>
+        <button class="link-btn" onclick="copyText('${esc(it.url)}')">复制链接</button>
+        <a class="link-btn" href="${esc(it.url)}" target="_blank" rel="noopener">打开 GitHub</a>
+      </div>
+    </div>`).join('');
+}
+function renderFacets(r) {
+  const box = $('#search-facets');
+  const f = r.facets || {};
+  if (!r.kw_total) { box.innerHTML = ''; return; }
+  const groups = [
+    ['分类', f.cat || [], 'cat', $('#f-cat').value],
+    ['语言', f.lang || [], 'lang', $('#f-lang').value],
+  ];
+  box.innerHTML = groups.map(([label, list, key, cur]) => {
+    if (!list.length) return '';
+    const chips = list.slice(0, 10).map(([name, n]) => {
+      const val = key === 'cat' ? name : (name === '未标注' ? '' : name);
+      const on = cur === val ? ' on' : '';
+      return `<span class="facet-chip${on}" data-fk="${key}" data-fv="${esc(val)}">${esc(name)}<b>${n}</b></span>`;
+    }).join('');
+    return `<div class="facet"><div class="facet-title">${label}命中分布（点击筛选）</div><div class="facet-row">${chips}</div></div>`;
+  }).join('');
+  box.querySelectorAll('.facet-chip').forEach(el => {
+    el.onclick = () => {
+      const key = el.dataset.fk, val = el.dataset.fv;
+      const sel = key === 'cat' ? $('#f-cat') : $('#f-lang');
+      sel.value = (sel.value === val) ? '' : val;
+      doSearch();
+    };
+  });
+}
+function exportCsv() {
+  const params = new URLSearchParams({
+    q: $('#q').value.trim(), cat: $('#f-cat').value, lang: $('#f-lang').value});
+  window.location = '/api/export?' + params.toString();
+}
+
+/* ---------- 抓取 ---------- */
+function renderCategories() {
+  const box = $('#cats-box');
+  box.innerHTML = '';
+  ST.categories_info.forEach(c => {
+    const lab = document.createElement('label');
+    lab.className = 'cat-item';
+    const cb = document.createElement('input');
+    cb.type = 'checkbox'; cb.checked = c.enabled; cb.dataset.cat = c.name;
+    cb.onchange = saveCats;
+    const sp = document.createElement('span'); sp.textContent = c.name;
+    const em = document.createElement('em'); em.textContent = c.queries + ' 组';
+    lab.append(cb, sp, em);
+    box.appendChild(lab);
+  });
+  updateFetchEstimate();
+}
+async function saveCats() {
+  const cats = $$('#cats-box input:checked').map(x => x.dataset.cat);
+  ST.config.categories = cats;
+  updateFetchEstimate();
+  try {
+    const r = await post('/api/config', {categories: cats});
+    if (!r.ok) toast(r.msg || '保存分类失败', 'err');
+  } catch (e) { /* 忽略 */ }
+}
+function setAllCats(v) {
+  $$('#cats-box input').forEach(x => x.checked = v);
+  saveCats();
+}
+function fillFetchParams() {
+  const c = ST.config;
+  $('#f-limit').value = c.limit;
+  $('#f-star').value = c.star_min;
+  $('#f-langstar').value = c.lang_star_min;
+  $('#f-langround').checked = !!c.lang_round;
+  $('#f-langround').onchange = updateFetchEstimate;
+  $('#f-limit').oninput = updateFetchEstimate;
+  $('#f-star').oninput = updateFetchEstimate;
+  updateFetchEstimate();
+}
+function updateFetchEstimate() {
+  const sel = $$('#cats-box input:checked');
+  const steps = sel.reduce((n, x) => n + (+x.parentElement.querySelector('em').textContent.replace(/\D/g, '') || 0), 0)
+    + ($('#f-langround').checked ? 10 : 0);
+  const mins = Math.round(steps * 6.2 / 60);
+  $('#fetch-est').textContent = sel.length
+    ? `已选 ${sel.length} 个分类，约 ${steps} 步查询，预计 ${mins <= 1 ? 1 : mins} 分钟左右`
+    : '尚未选择分类';
+}
+async function startFetch() {
+  const body = {
+    cats: $$('#cats-box input:checked').map(x => x.dataset.cat),
+    limit: +$('#f-limit').value || 600,
+    star_min: +$('#f-star').value || 0,
+    lang_star_min: +$('#f-langstar').value || 0,
+    lang_round: $('#f-langround').checked,
+  };
+  if (!body.cats.length) { toast('请至少勾选一个分类', 'err'); return; }
+  try {
+    let r = await post('/api/fetch', body);
+    if (r.need_confirm) {
+      if (!confirm(r.msg + '\n\n仍要现在联网抓取吗？')) return;
+      r = await post('/api/fetch', Object.assign({force: true}, body));
+    }
+    if (!r.ok) { toast(r.msg || '启动失败', 'err'); return; }
+    toast('已开始抓取，可在下方查看进度', 'ok');
+    pollNow();
+  } catch (e) { toast('启动失败：' + e.message, 'err'); }
+}
+async function stopFetch() {
+  const r = await post('/api/fetch/stop', {});
+  toast(r.ok ? '已发出停止信号，当前请求结束后停止' : (r.msg || ''), r.ok ? '' : 'err');
+}
+function updateJobUI(j) {
+  const panel = $('#job-panel');
+  if (j.kind) {
+    panel.classList.remove('hidden');
+    $('#job-title').textContent = j.kind === 'fetch' ? '抓取进度' : '本地索引进度';
+    $('#job-label').textContent = j.label || '';
+    const pct = j.total > 0 ? Math.round(j.progress / j.total * 100) : 0;
+    $('#job-bar-fill').style.width = Math.min(100, pct) + '%';
+    const el = Math.round(j.elapsed || 0);
+    $('#job-meta').textContent = j.running
+      ? `运行中… ${j.progress}/${j.total || '?'} · 已用 ${Math.floor(el/60)} 分 ${el%60} 秒`
+      : (j.ok ? `已完成 · 用时 ${Math.floor(el/60)} 分 ${el%60} 秒` : '失败：' + (j.error || '见日志'));
+    const pre = $('#job-log');
+    const txt = (j.logs || []).join('\n');
+    if (pre.textContent !== txt) {
+      pre.textContent = txt;
+      pre.scrollTop = pre.scrollHeight;
+    }
+    $('#btn-start-fetch').disabled = j.running;
+  }
+  if (PREV_RUNNING && !j.running) {
+    toast(j.ok ? '任务完成' : ('任务失败：' + (j.error || '见日志')), j.ok ? 'ok' : 'err');
+    refreshState().then(() => { if ($('#tab-search').classList.contains('on')) doSearch(); });
+    if ($('#tab-index').classList.contains('on')) loadIndexStatus();
+  }
+  PREV_RUNNING = j.running;
+}
+async function pollNow() {
+  try { updateJobUI(await api('/api/job')); } catch (e) {}
+}
+async function tick() { pollNow(); }
+
+/* ---------- 本地文档 ---------- */
+async function loadIndexStatus() {
+  try {
+    const r = await api('/api/index/status');
+    $('#idx-status').textContent =
+      `文件 ${r.files} 个 · 原大小 ${r.human} · 目录 ${r.dirs} 个 · 索引库 ${r.db_kb} KB`;
+    renderRoots(r.roots || []);
+    renderIdxFacets(r);
+    const exts = r.supported_ext || [];
+    $('#fmt-list').innerHTML = exts.length
+      ? '可提取正文的格式：' + exts.map(x => `<code>${esc(x)}</code>`).join(' ')
+      : '';
+  } catch (e) { $('#idx-status').textContent = '读取失败：' + e.message; }
+}
+function renderIdxFacets(r) {
+  const box = $('#idx-facets');
+  const f = r.facets || {};
+  const ext = f.ext || [];
+  if (!ext.length) { box.innerHTML = ''; return; }
+  const chips = ext.map(([name, n]) =>
+    `<span class="facet-chip">${esc(name)}<b>${n}</b></span>`).join('');
+  const mode = (f.mode || []).map(([m, n]) =>
+    `${esc(m)} ${n}`).join(' · ');
+  box.innerHTML =
+    `<div class="facet"><div class="facet-title">已索引文件类型分布（前 ${ext.length} 类）</div>` +
+    `<div class="facet-row">${chips}</div></div>` +
+    `<div class="muted" style="font-size:12px;margin-top:4px">索引模式：${mode}</div>`;
+}
+function renderRoots(roots) {
+  const box = $('#roots');
+  box.innerHTML = '';
+  if (!roots.length) {
+    box.innerHTML = '<div class="empty small">还没有索引文件夹。在下面填路径或点「浏览…」添加。</div>';
+    return;
+  }
+  roots.forEach(r => {
+    const row = document.createElement('div'); row.className = 'root-row';
+    const p = document.createElement('div'); p.className = 'root-path'; p.textContent = r.path;
+    const sel = document.createElement('select');
+    [['full', '全文 full'], ['path', '仅路径 path'], ['dir', '仅目录册 dir']].forEach(([v, t]) => {
+      const o = document.createElement('option'); o.value = v; o.textContent = t;
+      if (r.mode === v) o.selected = true; sel.appendChild(o);
+    });
+    sel.onchange = async () => {
+      await post('/api/index/roots', {action: 'update', path: r.path, mode: sel.value});
+      loadIndexStatus();
+    };
+    const btn = document.createElement('button');
+    btn.className = 'btn small danger'; btn.textContent = '移除';
+    btn.onclick = async () => {
+      await post('/api/index/roots', {action: 'remove', path: r.path});
+      loadIndexStatus();
+    };
+    row.append(p, sel, btn);
+    box.appendChild(row);
+  });
+}
+function pickRoot() {
+  openPicker($('#root-path').value || '', p => { $('#root-path').value = p; });
+}
+async function addRoot() {
+  const p = $('#root-path').value.trim();
+  if (!p) { toast('先填文件夹路径或点「浏览…」', 'err'); return; }
+  const r = await post('/api/index/roots', {action: 'add', path: p, mode: $('#root-mode').value});
+  if (!r.ok) { toast(r.msg || '添加失败', 'err'); return; }
+  $('#root-path').value = '';
+  toast('已添加', 'ok');
+  loadIndexStatus();
+}
+async function runIndex(rebuild) {
+  if (rebuild && !confirm('清空并重建索引？已有索引将被删除重扫。')) return;
+  const r = await post('/api/index/run', {rebuild: !!rebuild});
+  if (!r.ok) { toast(r.msg || '启动失败', 'err'); return; }
+  toast(rebuild ? '已开始重建索引' : '已开始更新索引', 'ok');
+  pollNow();
+}
+async function doDocsSearch() {
+  const q = $('#dq').value.trim();
+  if (!q) return;
+  $('#docs-results').innerHTML = '<div class="empty small">搜索中…</div>';
+  try {
+    const r = await api('/api/docs?q=' + enc(q));
+    if (r.error) { $('#docs-results').innerHTML =
+      `<div class="empty small">出错了：${esc(r.error)}</div>`; return; }
+    if (!r.hits.length) { $('#docs-results').innerHTML =
+      '<div class="empty small">没有命中。先在上方「建立与更新索引」跑一次索引。</div>'; return; }
+    $('#docs-results').innerHTML = r.hits.map(h => `
+      <div class="doc-item">
+        <div class="doc-path">${esc(h.path)}${h.dir ? ' <span class="tag gray">目录</span>' : ''}</div>
+        ${(h.hits || []).map(x => `<div class="doc-snip">${x.line ? ('第 ' + x.line + ' 行：') : ''}${esc(x.text)}</div>`).join('')}
+      </div>`).join('');
+  } catch (e) { $('#docs-results').innerHTML = `<div class="empty small">失败：${esc(e.message)}</div>`; }
+}
+
+/* ---------- 存放设置 ---------- */
+function renderStore() {
+  if (!ST) return;
+  $('#cfg-datadir').value = ST.config.data_dir;
+  $('#store-paths').innerHTML =
+    `<div>仓库元数据：<code>${esc(ST.paths.repos)}</code></div>` +
+    `<div>轻量索引：<code>${esc(ST.paths.index_json)}</code></div>` +
+    `<div>本地文档索引库：<code>${esc(ST.paths.db)}</code></div>` +
+    `<div>日志目录：<code>${esc(ST.paths.log_dir)}</code></div>`;
+  $('#store-size').textContent =
+    `当前占用：元数据 ${ST.stats.repos_kb} KB · 轻量索引 ${ST.stats.index_kb} KB · 文档索引库 ${ST.stats.db_kb} KB`;
+}
+function pickDataDir() {
+  openPicker($('#cfg-datadir').value || '', p => { $('#cfg-datadir').value = p; });
+}
+async function applyDataDir() {
+  const nd = $('#cfg-datadir').value.trim();
+  if (!nd) { toast('请填写数据目录', 'err'); return; }
+  const r = await post('/api/config', {data_dir: nd, move_data: $('#chk-move').checked});
+  if (!r.ok) { toast(r.msg || '保存失败', 'err'); return; }
+  toast('数据目录已更新', 'ok');
+  await refreshState();
+}
+async function openDataDir() {
+  const r = await post('/api/open', {path: ST.paths.data_dir});
+  if (!r.ok) toast(r.msg || '打不开', 'err');
+}
+
+/* ---------- 更新与时段 ---------- */
+function renderSchedule() {
+  if (!ST) return;
+  const up = ST.config.update;
+  $('#s-auto').checked = !!up.auto;
+  $('#s-time').value = up.time;
+  $('#s-ws').value = up.window_start;
+  $('#s-we').value = up.window_end;
+  $('#s-idle-on').checked = !!up.only_idle;
+  $('#s-idle-min').value = up.idle_minutes;
+  $('#s-online').checked = !!up.check_online;
+  $('#s-proxy').value = ST.config.proxy || '';
+  $('#s-token').value = '';
+  $('#s-token').placeholder = ST.token_set ? '已设置（留空表示不改）' : '未设置（可选）';
+  $('#s-status').textContent =
+    (ST.sched.in_window ? '当前在上网时段内' : '当前在时段外')
+    + ' · 上次自动运行：' + (ST.sched.last_auto || '从未');
+}
+async function saveSchedule() {
+  const body = {
+    update: {
+      auto: $('#s-auto').checked,
+      time: $('#s-time').value.trim(),
+      window_start: $('#s-ws').value.trim(),
+      window_end: $('#s-we').value.trim(),
+      only_idle: $('#s-idle-on').checked,
+      idle_minutes: +$('#s-idle-min').value || 10,
+      check_online: $('#s-online').checked,
+    },
+    proxy: $('#s-proxy').value.trim(),
+  };
+  const tk = $('#s-token').value.trim();
+  if (tk) body.token = tk;
+  try {
+    const r = await post('/api/config', body);
+    if (!r.ok) { toast(r.msg || '保存失败', 'err'); return; }
+    toast('设置已保存', 'ok');
+    await refreshState();
+  } catch (e) { toast('保存失败：' + e.message, 'err'); }
+}
+async function clearToken() {
+  const r = await post('/api/config', {clear_token: true, token: ''});
+  toast(r.ok ? '已清除 Token' : (r.msg || '失败'), r.ok ? 'ok' : 'err');
+  if (r.ok) { ST.token_set = false; renderSchedule(); }
+}
+
+/* ---------- 日志 ---------- */
+async function loadLogs() {
+  try {
+    const r = await api('/api/logs');
+    $('#log-file').textContent = r.file || '（暂无）';
+    const pre = $('#log-pre');
+    pre.textContent = (r.lines || []).join('\n') || '（暂无日志）';
+    pre.scrollTop = pre.scrollHeight;
+  } catch (e) { $('#log-pre').textContent = '读取失败：' + e.message; }
+}
+
+/* ---------- 目录选择器 ---------- */
+let PICK = {cb: null, cur: '', parent: ''};
+function openPicker(start, cb) {
+  PICK.cb = cb;
+  $('#modal').classList.remove('hidden');
+  pickLoad(start || '');
+}
+function closePicker() { $('#modal').classList.add('hidden'); }
+async function pickLoad(p) {
+  try {
+    const r = await api('/api/browse?path=' + enc(p));
+    PICK.cur = r.path; PICK.parent = r.parent || '';
+    $('#pick-path').textContent = r.path || '（我的电脑）';
+    const box = $('#pick-list'); box.innerHTML = '';
+    if (r.path && r.parent) {
+      const up = document.createElement('div');
+      up.className = 'pick-item up'; up.textContent = '⬑ 上一级';
+      up.onclick = () => pickLoad(r.parent);
+      box.appendChild(up);
+    }
+    (r.dirs || []).forEach(d => {
+      const el = document.createElement('div');
+      el.className = 'pick-item'; el.textContent = d.name;
+      el.onclick = () => pickLoad(d.path);
+      box.appendChild(el);
+    });
+    if (!(r.dirs || []).length && r.path) {
+      const el = document.createElement('div');
+      el.className = 'pick-item up'; el.textContent = '（没有子文件夹）';
+      box.appendChild(el);
+    }
+  } catch (e) { toast('浏览失败：' + e.message, 'err'); }
+}
+function confirmPick() {
+  const cb = PICK.cb;
+  closePicker();
+  if (cb) cb(PICK.cur);
+}
+
+/* ---------- 退出 ---------- */
+async function quitApp() {
+  if (!confirm('退出 GitHub 软件管家？（后台自动更新也会停止）')) return;
+  try { await post('/api/quit', {}); } catch (e) {}
+  window.close();
+  document.body.innerHTML =
+    '<div style="padding:60px;text-align:center;color:#57606a;font-family:Microsoft YaHei">已退出，可以关闭本窗口。</div>';
+}
+
+/* ---------- 启动 ---------- */
+(async function init() {
+  try {
+    await refreshState();
+    await doSearch();
+    const h = (location.hash || '').replace('#', '');
+    if (h && document.querySelector('.tab[data-tab="' + h + '"]')) switchTab(h);
+  } catch (e) { toast('界面连接失败：' + e.message, 'err'); }
+  POLL = setInterval(tick, 2000);
+  $('#q').addEventListener('keydown', e => { if (e.key === 'Enter') doSearch(); });
+  $('#dq').addEventListener('keydown', e => { if (e.key === 'Enter') doDocsSearch(); });
+  pollNow();
+})();
+</script>
+</body>
+</html>
