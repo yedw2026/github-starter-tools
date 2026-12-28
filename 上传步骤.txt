@@ -26,4 +26,4 @@
 
 注意：
   - 源码已脱敏（无本机路径、无账户信息）；数据、日志、配置、Token 已被 .gitignore 排除。
-  - 双击「启动GitHub管家.bat」需本机已装 Python 3.8+ 并加入 PATH。
+  - 双击「启动GitHub管家.bat」需本机已装 Python 3.8+，启动器会自动查找 pythonw，无需手动加入 PATH。

@@ -13,13 +13,19 @@
 | `fetch_github.py` | GitHub 元数据抓取引擎，12 类关键词 + star 阈值、6.2 秒限速与 403/429 退避 |
 | `gitup.py` | SQLite FTS5 离线全文索引引擎，中文二元组分词、full/path/dir 三模式、增量索引 |
 | `extract_text.py` | 零依赖文档正文提取：纯文本多编码、HTML、docx/xlsx/pptx/odt、文本型 PDF |
-| `启动GitHub管家.bat` | 一键启动（需 Python 3.8+ 在 PATH 中） |
+| `启动GitHub管家.bat` | 一键启动（自动查找 Python，无需手动配置 PATH） |
 | `调试启动.bat` | 带控制台窗口启动，便于排错 |
 | `使用说明.txt` | 六个标签页的详细操作说明 |
 
-## 快速开始
+## 运行环境
 
-需要 Python 3.8 及以上，无需安装任何第三方库。
+- **Python 3.8 及以上**，只用标准库，无需安装任何第三方包。
+- **Windows**：双击 `启动GitHub管家.bat`。启动器会依次在 PATH、常见安装目录、用户目录下自动查找 `pythonw.exe`，一般装好 Python 直接双击即可；若提示 Python not found，安装 Python 时勾选「Add Python to PATH」或把 pythonw 加入 PATH。
+- **界面窗口**：Windows 下优先调用本机 Microsoft Edge 的无边框应用窗口打开；找不到 Edge 会自动退回默认浏览器。
+- **macOS / Linux**：命令行运行 `python3 app.py`，用默认浏览器打开提示的本机地址。
+- 界面服务只监听 `127.0.0.1`，仅限本机访问，不对外暴露。
+
+## 快速开始
 
 ```bash
 # 图形版：双击 启动GitHub管家.bat（或命令行运行）
